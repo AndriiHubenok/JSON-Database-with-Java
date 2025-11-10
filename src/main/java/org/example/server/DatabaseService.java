@@ -1,6 +1,7 @@
 package org.example.server;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.example.server.templates.Response;
@@ -36,37 +37,63 @@ public class DatabaseService {
         }
     }
 
-    public String set(String key, String value){
+    public String set(String[] key, JsonElement value){
         Response response;
-        database.addProperty(key, value);
-        response = new Response("OK", null, null);
-
-        updateDatabase();
-        return new Gson().toJson(response);
-    }
-
-    public String get(String key){
-        Response response;
-        if(database.has(key)){
-            response = new Response("OK", null, database.get(key).getAsString());
-        } else {
-            response = new Response("ERROR", "No such key", null);
+        lock.writeLock().lock();
+        try {
+            database.add(key[0], value);
+            updateDatabase();
+            response = new Response("OK", null, (String) null);
+        } finally {
+            lock.writeLock().unlock();
         }
         return new Gson().toJson(response);
     }
 
-    public String delete(String key){
+    public String get(String[] key){
         Response response;
-        if(database.has(key)){
-            database.remove(key);
-            response = new Response("OK", null, null);
+        JsonObject answer = findElement(key);
+
+        if(answer.get(key[key.length - 1]) == null){
+            response = new Response("ERROR", "No such key", (String) null);
+
+        } else if(answer.get(key[key.length - 1]).isJsonObject()){
+            response = new Response("OK", null, answer.getAsJsonObject(key[key.length - 1]));
+
         } else{
-            response = new Response("ERROR", "No such key", null);
+            response = new Response("OK", null, answer.get(key[key.length - 1]).getAsString());
+        }
+
+        return new Gson().toJson(response);
+    }
+
+    public String delete(String[] key){
+        Response response;
+        JsonObject answer = findElement(key);
+
+        if(answer.get(key[key.length - 1]) == null){
+            response = new Response("ERROR", "No such key", (String) null);
+        } else {
+            answer.remove(key[key.length - 1]);
+            response = new Response("OK", null, (String) null);
         }
 
         updateDatabase();
 
         return new Gson().toJson(response);
+    }
+
+    private JsonObject findElement(String[] key){
+        JsonObject object = database;
+
+        for(int i = 0; i < key.length - 1; i++){
+            if(object.has(key[i])){
+                object = object.getAsJsonObject(key[i]);
+            } else {
+                return null;
+            }
+        }
+        return object;
     }
 
     private void updateDatabase(){

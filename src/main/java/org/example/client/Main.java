@@ -24,6 +24,14 @@ public class Main {
                 .parse(args);
 
         ClientDB clientDB = new ClientDB();
-        clientDB.launch(type, key, value, filename);
+        if(filename == null && key != null) {
+            key = key.replaceAll("\\[", "");
+            key = key.replaceAll("]", "");
+            String[] keys = key.split(",");
+            clientDB.launch(type, keys, value, filename);
+        } else {
+            clientDB.launch(type, null, value, filename);
+        }
+
     }
 }

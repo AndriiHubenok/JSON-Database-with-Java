@@ -1,6 +1,6 @@
 package org.example.server;
 
-import com.google.gson.Gson;
+import com.google.gson.*;
 import org.example.server.templates.ClientRequest;
 
 import java.io.DataInputStream;
@@ -62,7 +62,17 @@ public class ServerDB {
             return databaseService.get(req.getKey());
 
         } else if("set".equals(req.getType())){
-            return databaseService.set(req.getKey(), req.getValue());
+            JsonElement valueElement;
+            if (req.getJsonObjectValue() != null) {
+                valueElement = req.getJsonObjectValue();
+            } else {
+                try {
+                    valueElement = JsonParser.parseString(req.getValue());
+                } catch (JsonSyntaxException e) {
+                    valueElement = new JsonPrimitive(req.getValue());
+                }
+            }
+            return databaseService.set(req.getKey(), valueElement);
 
         } else if("delete".equals(req.getType())){
             return databaseService.delete(req.getKey());

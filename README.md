@@ -10,7 +10,6 @@ Implements `set`, `get`, `delete`, and `exit` commands using sockets, Gson, and 
 - **Thread-safe database** with `ReentrantReadWriteLock`
 - **JSON file storage** using Gson
 - **ExecutorService** for concurrent client handling
-- **JUnit 5** tests for multithreading and integration
 
 ---
 
